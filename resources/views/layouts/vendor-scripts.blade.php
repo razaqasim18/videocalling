@@ -72,7 +72,6 @@
         /* 📡 Listen for incoming call events */
         Echo.private(`calluser.${authUserId}`)
             .listen('.incoming-call', (e) => {
-                console.log("📞 Incoming call event received:", e);
 
                 callingStartRinging();
 
@@ -83,7 +82,7 @@
                 }, 1000);
 
                 const caller = e.caller;
-                const receiverId = e.receiverId;
+                const receiver = e.receiver;
                 const joinUrl = e.joinUrl;
 
                 // Show popup
@@ -105,7 +104,9 @@
                                 Swal.close(); // Close the alert
                                 callingStopRinging();
 
-                                axios.get(`/call/end/${caller.id}/${receiverId}`)
+                                axios.get(
+                                        `/friends/call/end/notification/${caller.id}/${receiver.id}`
+                                    )
                                     .then(response => {
                                         console.log(
                                             "📴 Auto-declined successfully:",
@@ -123,11 +124,13 @@
                 }).then(result => {
                     clearTimeout(ringingTimer);
                     callingStopRinging();
+                    stopRinging();
+
 
                     if (result.isConfirmed) {
                         window.location.href = joinUrl;
                     } else {
-                        axios.get(`/call/end/${caller.id}/${receiverId}`)
+                        axios.get(`/friends/call/end/notification/${caller.id}/${receiver.id}`)
                             .then(response => {
                                 console.log("📴 Call declined manually:", response.data);
                             })
@@ -140,11 +143,11 @@
             });
 
 
-        /* 📴 Listen for call end events */
+
         Echo.private(`enduser.${authUserId}`)
             .listen('.call-ended', (e) => {
-                console.log("🚫 Call ended event received:", e);
                 callingStopRinging();
+                stopRinging();
 
                 const decliner = e.decliner; // from broadcast payload
 

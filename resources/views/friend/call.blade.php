@@ -244,6 +244,22 @@
     <script src="https://download.agora.io/sdk/release/AgoraRTC_N-4.20.0.js"></script>
 
     <script>
+        $(document).ready(function() {
+            let channelname = document.getElementById("channelname").value;
+            let local_user_id = document.getElementById("local_user_id").value;
+            let remote_user_id = document.getElementById("remote_user_id").value;
+
+            axios.get(`/friends/call/start/notification/${local_user_id}/${remote_user_id}/${channelname}`)
+                .then(response => {
+                    console.log("📴 Call notification manually:", response.data);
+                })
+                .catch(error => {
+                    console.error("❌ Error notification call:", error.response ? error
+                        .response.data : error);
+                });
+        });
+
+
         let ringing = false;
         let ringingTimer = null;
         let ringingInterval = null;

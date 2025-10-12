@@ -49,15 +49,7 @@ class FriendController extends Controller
         $remote = User::findOrFail(base64_decode($id));
         $local = Auth::user();
 
-        $joinUrl =
-            route('friends.call.join', ['id' => $id, 'channelname' => $channelname]);
-        // 🔔 Fire event to notify the remote user
-        broadcast(new IncomingCall(
-            $local,
-            $remote,
-            $channelname,
-            $joinUrl,
-        ))->toOthers();
+
 
         return view('friend.call', [
             'appId' => $appId,

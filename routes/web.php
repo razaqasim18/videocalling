@@ -56,14 +56,33 @@ Route::middleware(['auth:web'])->group(function () {
             ->name('call.join');
 
 
-        Route::get('/callend/{callerid}/{declinerid}', function ($callerid, $declinerid) {
+        // call start notification to remote
+        Route::get('/call/start/notification/{callerid}/{remoteid}/{channel}', function ($callerid, $remoteid, $channel) {
+            $caller = \App\Models\User::findOrFail($callerid);
+            $remote = \App\Models\User::findOrFail($remoteid);
+
+            $joinUrl =
+                route('friends.call.join', ['id' => base64_encode($remoteid), 'channelname' => $channel]);
+            // 🔔 Fire event to notify the remote user
+
+            broadcast(new App\Events\IncomingCall(
+                $caller,
+                $remote,
+                $channel,
+                $joinUrl,
+            ))->toOthers();
+            return response()->json(['status' => 'ok']);
+        })->name('.call.start.notification');
+
+        // call cancel notification to calling your
+        Route::get('/call/end/notification/{callerid}/{declinerid}', function ($callerid, $declinerid) {
             $tonotify = \App\Models\User::findOrFail($callerid);
             $decliner = \App\Models\User::findOrFail($declinerid);
 
-            broadcast(new CallEnded($tonotify, $decliner))->toOthers();
+            broadcast(new App\Events\CallEnded($tonotify, $decliner))->toOthers();
 
             return response()->json(['status' => 'ok']);
-        })->name('friends.call.notjoined');
+        })->name('.call.end.notification');
     });
 
 
