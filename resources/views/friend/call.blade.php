@@ -407,6 +407,9 @@
                     }
                 }, 500);
 
+                // coins deduction for currentUser (caller)
+                startCoinDeduction(document.getElementById("local_user_id").value);
+
                 // ✅ Detect when remote turns off camera
                 user.videoTrack.on("track-state-changed", (state) => {
                     const v = findVideo();
@@ -588,6 +591,38 @@
 
             clearInterval(ringingInterval);
             clearTimeout(ringingTimer);
+        }
+
+        let coinInterval;
+
+        function startCoinDeduction(callerId) {
+            coinInterval = setInterval(() => {
+                console.log("startCoinDeduction");
+                fetch(`/friends/call/deduct-coins/${callerId}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.status === 'end') {
+                            clearInterval(coinInterval);
+                            leaveCall();
+                            Swal.fire({
+                                title: `Call Ended`,
+                                html: `You have no coins left in your account.`,
+                                icon: 'warning',
+                                confirmButtonText: 'OK',
+                                allowOutsideClick: false,
+                            }).then(() => {
+                                window.location.href = "{{ route('friends.index') }}";
+                            });
+                        }
+                        $("#coinid").text(data.remaining);
+                    })
+                    .catch(console.error);
+            }, 90000); // every 1.5 min
+        }
+
+
+        function stopCoinDeduction() {
+            if (coinInterval) clearInterval(coinInterval);
         }
     </script>
 @endsection

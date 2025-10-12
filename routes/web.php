@@ -55,6 +55,9 @@ Route::middleware(['auth:web'])->group(function () {
         Route::get('/calling/{id}/{channelname}', [FriendController::class, 'videoCall'])
             ->name('call.join');
 
+        // coin dedunction
+        Route::get('/call/deduct-coins/{caller}', [FriendController::class, 'deductCoins']);
+
 
         // call start notification to remote
         Route::get('/call/start/notification/{callerid}/{remoteid}/{channel}', function ($callerid, $remoteid, $channel) {

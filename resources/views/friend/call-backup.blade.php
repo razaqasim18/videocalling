@@ -147,8 +147,8 @@
     <input type="hidden" id="remote_user_id" value="{{ $remote_user->id }}">
     <input type="hidden" id="remote_user_name" value="{{ $remote_user->name }}">
 
-    {{-- <input type="hidden" id="local_user_id" value="{{ $local_user->id }}">
-    <input type="hidden" id="remote_user_name" value="{{ $local_user->name }}"> --}}
+    <input type="hidden" id="local_user_id" value="{{ $local_user->id }}">
+    <input type="hidden" id="remote_user_name" value="{{ $local_user->name }}">
 
 
     <input type="hidden" id="channelname" value="{{ $channelname }}">
@@ -245,10 +245,10 @@
 
     <script>
         $(document).ready(function() {
+            const authUserId = {{ auth()->id() }};
             let channelname = document.getElementById("channelname").value;
             let local_user_id = document.getElementById("local_user_id").value;
             let remote_user_id = document.getElementById("remote_user_id").value;
-
             axios.get(`/friends/call/start/notification/${local_user_id}/${remote_user_id}/${channelname}`)
                 .then(response => {
                     console.log("📴 Call notification manually:", response.data);
@@ -256,6 +256,27 @@
                 .catch(error => {
                     console.error("❌ Error notification call:", error.response ? error
                         .response.data : error);
+                });
+
+
+
+            Echo.private(`enduser.${authUserId}`)
+                .listen('.call-ended', (e) => {
+                    stopRinging();
+
+                    const decliner = e.decliner; // from broadcast payload
+                    console.log("enduser" + decliner);
+                    Swal.fire({
+                        title: `📴 Call Declined`,
+                        html: `<strong>${decliner.name}</strong> declined your call.`,
+                        icon: 'info',
+                        confirmButtonText: 'OK',
+                        allowOutsideClick: false,
+                        timer: 10000,
+                        timerProgressBar: true
+                    }).then(() => {
+                        window.location.href = "{{ route('friends.index') }}";
+                    });
                 });
         });
 
@@ -385,6 +406,9 @@
                         remoteAvatar.style.display = "block";
                     }
                 }, 500);
+
+                // coins deduction for currentUser (caller)
+                startCoinDeduction(document.getElementById("local_user_id").value);
 
                 // ✅ Detect when remote turns off camera
                 user.videoTrack.on("track-state-changed", (state) => {
@@ -567,6 +591,38 @@
 
             clearInterval(ringingInterval);
             clearTimeout(ringingTimer);
+        }
+
+        let coinInterval;
+
+        function startCoinDeduction(callerId) {
+            coinInterval = setInterval(() => {
+                console.log("startCoinDeduction");
+                fetch(`/friends/call/deduct-coins/${callerId}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.status === 'end') {
+                            clearInterval(coinInterval);
+                            leaveCall();
+                            Swal.fire({
+                                title: `Call Ended`,
+                                html: `You have no coins left in your account.`,
+                                icon: 'warning',
+                                confirmButtonText: 'OK',
+                                allowOutsideClick: false,
+                            }).then(() => {
+                                window.location.href = "{{ route('friends.index') }}";
+                            });
+                        }
+                        $("#coinid").text(data.remaining);
+                    })
+                    .catch(console.error);
+            }, 90000); // every 1.5 min
+        }
+
+
+        function stopCoinDeduction() {
+            if (coinInterval) clearInterval(coinInterval);
         }
     </script>
 @endsection

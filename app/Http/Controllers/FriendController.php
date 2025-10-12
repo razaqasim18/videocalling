@@ -62,6 +62,20 @@ class FriendController extends Controller
     }
 
 
+    public function deductCoins($caller)
+    {
+        $callerUser = User::find($caller);
+
+        if ($callerUser->coins >= 5) {
+            $callerUser->decrement('coins', 5);
+            return response()->json(['status' => 'ok', 'remaining' => $callerUser->coins]);
+        }
+
+        // If coins finished, notify frontend to end call
+        return response()->json(['status' => 'end', 'remaining' => 0]);
+    }
+
+
     public function getToken(Request $request)
     {
         $appId = "4cdd28a9ccec4f39861f5bb47ba3f54d";

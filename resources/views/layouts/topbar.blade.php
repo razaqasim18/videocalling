@@ -119,6 +119,17 @@
                 </button>
             </div> --}}
 
+            {{-- <button type="button" class="btn header-item" id="mode-setting-btn">
+                <i data-feather="moon" class="icon-lg layout-mode-dark"></i>
+                <i data-feather="sun" class="icon-lg layout-mode-light"></i>
+            </button> --}}
+
+            <button type="button" class="btn header-item">
+                <span data-feather="smile" style="font-size:10px;"></span> </br>
+
+                <i id="coinid">Coins: {{ auth()->user()->coins }}</i>
+            </button>
+
 
             <div class="dropdown d-inline-block">
                 <button type="button" class="btn header-item bg-soft-light border-start border-end"

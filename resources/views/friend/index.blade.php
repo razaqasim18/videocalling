@@ -63,10 +63,14 @@
                     </div>
 
                     <div class="btn-group" role="group">
-                        <a href="{{ route('friends.call.start', ['id' => Str::slug($friend->name) . '_' . $friend->id]) }}"
+                        <a @if (auth()->user()->coins) href="{{ route('friends.call.start', ['id' => Str::slug($friend->name) . '_' . $friend->id]) }}" @else href="javascript:void(0)" @endif
                             class="btn btn-outline-light text-truncate">
                             <i class="mdi mdi-phone text-primary font-size-15 align-middle pe-2"></i>
-                            Call
+                            @if (auth()->user()->coins)
+                                Call
+                            @else
+                                <span class="text text-danger"> Not enough coins</span>
+                            @endif
                         </a>
 
                         <a href="{{ route('user', ['id' => $friend->id]) }}" class="btn btn-outline-light text-truncate">
