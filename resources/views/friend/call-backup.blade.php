@@ -144,24 +144,30 @@
 
     <!-- 🔑 Hidden inputs to pass Agora parameters -->
     <input type="hidden" id="appid" value="{{ $appId }}">
-    <input type="hidden" id="joine_id" value="{{ $joine_id }}">
+    <input type="hidden" id="remote_user_id" value="{{ $remote_user->id }}">
+    <input type="hidden" id="remote_user_name" value="{{ $remote_user->name }}">
+
+    {{-- <input type="hidden" id="local_user_id" value="{{ $local_user->id }}">
+    <input type="hidden" id="remote_user_name" value="{{ $local_user->name }}"> --}}
+
+
     <input type="hidden" id="channelname" value="{{ $channelname }}">
     <input type="hidden" id="token" value="{{ $token }}">
 
-    <div class="alert alert-info">
+    {{-- <div class="alert alert-info">
         <strong>Channel Created:</strong> {{ $channelname }}<br>
         <strong>Join Link:</strong>
         <a href="{{ route('friends.call.join', [
-            'id' => base64_encode($joine_id),
+            'id' => base64_encode($id),
             'channelname' => $channelname,
         ]) }}"
             target="_blank">
             {{ route('friends.call.join', [
-                'id' => base64_encode($joine_id),
+                'id' => base64_encode($id),
                 'channelname' => $channelname,
             ]) }}
         </a>
-    </div>
+    </div> --}}
 
     <div class="row video-group">
         {{-- 🧍 Local Player --}}
@@ -228,30 +234,37 @@
         </div>
     </div>
 
-    <!-- ⏱️ Modal shown if no one joins after 1 minute -->
-    <div class="modal fade" id="noOneModal" tabindex="-1" role="dialog">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Call Unanswered</h5>
-                </div>
-                <div class="modal-body">
-                    No one joined the call within 1 minute.
-                </div>
-                <div class="modal-footer">
-                    <button id="noOneModalOk" type="button" class="btn btn-primary">OK</button>
-                </div>
-            </div>
-        </div>
-    </div>
+
 @endsection
 
 
 @section('script')
     <script src="{{ URL::asset('/assets/js/app.min.js') }}"></script>
+
     <script src="https://download.agora.io/sdk/release/AgoraRTC_N-4.20.0.js"></script>
 
     <script>
+        $(document).ready(function() {
+            let channelname = document.getElementById("channelname").value;
+            let local_user_id = document.getElementById("local_user_id").value;
+            let remote_user_id = document.getElementById("remote_user_id").value;
+
+            axios.get(`/friends/call/start/notification/${local_user_id}/${remote_user_id}/${channelname}`)
+                .then(response => {
+                    console.log("📴 Call notification manually:", response.data);
+                })
+                .catch(error => {
+                    console.error("❌ Error notification call:", error.response ? error
+                        .response.data : error);
+                });
+        });
+
+
+        let ringing = false;
+        let ringingTimer = null;
+        let ringingInterval = null;
+        let audioCtx = null;
+
         /* 🎬 Initialize Agora Client */
         const client = AgoraRTC.createClient({
             mode: "rtc",
@@ -276,24 +289,7 @@
             token: document.getElementById("token").value || null
         };
 
-        /* 🔔 Ringing + Modal Control Variables */
-        let ringing = false,
-            ringingTimer = null,
-            ringingInterval = null;
-        let audioCtx = null;
-        let noOneModal = null;
 
-        /* 📦 Initialize Modal on Page Load */
-        document.addEventListener('DOMContentLoaded', () => {
-            const modalEl = document.getElementById('noOneModal');
-            if (modalEl) {
-                noOneModal = new bootstrap.Modal(modalEl);
-                document.getElementById('noOneModalOk').addEventListener('click', () => {
-                    noOneModal.hide();
-                    window.location.href = "{{ route('friends.index') }}";
-                });
-            }
-        });
 
         /* 🚀 Join Channel Immediately */
         join();
@@ -447,7 +443,6 @@
         /* 🚪 When remote leaves the call */
         async function handleUserLeft(user) {
             delete remoteUsers[user.uid];
-            await leaveCall("Your friend has left the call.");
         }
 
         /* 🔚 Leave Call + Cleanup */
@@ -461,18 +456,23 @@
             try {
                 await client.leave();
             } catch {}
-            if (msg) {
-                Swal.fire({
-                    title: '📴 Friend Left',
-                    text: msg,
-                    icon: 'info',
-                    timer: 3000,
-                    showConfirmButton: false,
-                    position: 'top-end',
-                    toast: true
-                });
-            };
+
             window.location.href = "{{ route('friends.index') }}";
+            Swal.fire({
+                title: `📴 Friend Left`,
+                html: `Your friend has left the call.`,
+                icon: 'info',
+                showCancelButton: false,
+                confirmButtonText: 'OK',
+                allowOutsideClick: false,
+                timer: 3000,
+                timerProgressBar: true
+            }).then(result => {
+                if (result.isConfirmed) {
+                    // ✅ Build a join URL dynamically with params
+                    window.location.href = "{{ route('friends.index') }}";
+                }
+            });
         }
 
         /* 🎛️ Button Controls */
@@ -501,6 +501,23 @@
             await videoTrack.setEnabled(cameraOff);
         });
 
+        function playTone(freq = 440, duration = 0.12) {
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.frequency.value = freq;
+            osc.type = 'sine';
+            gain.gain.setValueAtTime(0.2, now);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start(now);
+            osc.stop(now + duration);
+        }
+
         /* 🔔 Start Ringing Function */
         function startRinging() {
             if (ringing) return;
@@ -521,8 +538,21 @@
             ringingTimer = setTimeout(() => {
                 if (Object.keys(remoteUsers).length === 0) {
                     stopRinging();
-                    if (noOneModal) noOneModal.show();
-                    else window.location.href = "{{ route('friends.index') }}";
+                    Swal.fire({
+                        title: `Call Cancelled`,
+                        html: `No one join the call...`,
+                        icon: 'warning',
+                        showCancelButton: false,
+                        confirmButtonText: 'OK',
+                        allowOutsideClick: false,
+                        timer: 60000,
+                        timerProgressBar: true
+                    }).then(result => {
+                        if (result.isConfirmed) {
+                            // ✅ Build a join URL dynamically with params
+                            window.location.href = "{{ route('friends.index') }}";
+                        }
+                    });
                 }
             }, 60000);
         }
@@ -537,20 +567,6 @@
 
             clearInterval(ringingInterval);
             clearTimeout(ringingTimer);
-        }
-
-        /* 🎵 Tone Generator (simple ring sound) */
-        function playTone(freq = 440, duration = 0.12) {
-            const now = audioCtx.currentTime;
-            const osc = audioCtx.createOscillator(),
-                gain = audioCtx.createGain();
-            osc.frequency.value = freq;
-            osc.type = 'sine';
-            gain.gain.setValueAtTime(0.2, now);
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start(now);
-            osc.stop(now + duration);
         }
     </script>
 @endsection

@@ -154,7 +154,7 @@
     <input type="hidden" id="channelname" value="{{ $channelname }}">
     <input type="hidden" id="token" value="{{ $token }}">
 
-    <div class="alert alert-info">
+    {{-- <div class="alert alert-info">
         <strong>Channel Created:</strong> {{ $channelname }}<br>
         <strong>Join Link:</strong>
         <a href="{{ route('friends.call.join', [
@@ -167,7 +167,7 @@
                 'channelname' => $channelname,
             ]) }}
         </a>
-    </div>
+    </div> --}}
 
     <div class="row video-group">
         {{-- 🧍 Local Player --}}
@@ -245,10 +245,10 @@
 
     <script>
         $(document).ready(function() {
+            const authUserId = {{ auth()->id() }};
             let channelname = document.getElementById("channelname").value;
             let local_user_id = document.getElementById("local_user_id").value;
             let remote_user_id = document.getElementById("remote_user_id").value;
-
             axios.get(`/friends/call/start/notification/${local_user_id}/${remote_user_id}/${channelname}`)
                 .then(response => {
                     console.log("📴 Call notification manually:", response.data);
@@ -256,6 +256,27 @@
                 .catch(error => {
                     console.error("❌ Error notification call:", error.response ? error
                         .response.data : error);
+                });
+
+
+
+            Echo.private(`enduser.${authUserId}`)
+                .listen('.call-ended', (e) => {
+                    stopRinging();
+
+                    const decliner = e.decliner; // from broadcast payload
+                    console.log("enduser" + decliner);
+                    Swal.fire({
+                        title: `📴 Call Declined`,
+                        html: `<strong>${decliner.name}</strong> declined your call.`,
+                        icon: 'info',
+                        confirmButtonText: 'OK',
+                        allowOutsideClick: false,
+                        timer: 10000,
+                        timerProgressBar: true
+                    }).then(() => {
+                        window.location.href = "{{ route('friends.index') }}";
+                    });
                 });
         });
 
