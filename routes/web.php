@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use App\Events\CallEnded;
 use App\Events\IncomingCall;
+use App\Livewire\Chat;
 use App\Models\User;
 use Illuminate\Support\Facades\Log;
 
@@ -25,13 +26,7 @@ Route::get('/', function () {
 
 
 
-Route::get("/check", function () {
-    broadcast(new IncomingCall(
-        2,
-        3,
-        "aklsdmklasmdklmas"
-    ))->toOthers();
-});
+
 
 Auth::routes();
 
@@ -54,11 +49,8 @@ Route::middleware(['auth:web'])->group(function () {
         // Join an existing call
         Route::get('/calling/{id}/{channelname}', [FriendController::class, 'videoCall'])
             ->name('call.join');
-
         // coin dedunction
         Route::get('/call/deduct-coins/{caller}', [FriendController::class, 'deductCoins']);
-
-
         // call start notification to remote
         Route::get('/call/start/notification/{callerid}/{remoteid}/{channel}', function ($callerid, $remoteid, $channel) {
             $caller = \App\Models\User::findOrFail($callerid);
@@ -76,7 +68,6 @@ Route::middleware(['auth:web'])->group(function () {
             ))->toOthers();
             return response()->json(['status' => 'ok']);
         })->name('.call.start.notification');
-
         // call cancel notification to calling your
         Route::get('/call/end/notification/{callerid}/{declinerid}', function ($callerid, $declinerid) {
             $tonotify = \App\Models\User::findOrFail($callerid);
@@ -86,10 +77,12 @@ Route::middleware(['auth:web'])->group(function () {
 
             return response()->json(['status' => 'ok']);
         })->name('.call.end.notification');
+
+        // chartify chatting
+        Route::get("/chatting/{id}", [FriendController::class, "chatting"])->name('chatting');
+
+        Route::get("/chat/{id}", Chat::class)->name('chat');
     });
-
-
-
 
     Route::prefix('profile')->as('profile.')->group(function () {
         Route::get('/', [ProfileController::class, 'index'])->name('index');

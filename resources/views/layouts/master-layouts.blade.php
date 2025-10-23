@@ -16,9 +16,10 @@
     @include('layouts.body')
 @show
 
-    <!-- Begin page -->
-    <div id="layout-wrapper">
- <body data-layout="horizontal">
+<!-- Begin page -->
+<div id="layout-wrapper">
+
+    <body data-layout="horizontal">
 
         @include('layouts.horizontal')
         <!-- ============================================================== -->
@@ -36,14 +37,17 @@
         <!-- ============================================================== -->
         <!-- End Right content here -->
         <!-- ============================================================== -->
-    </div>
-    <!-- END wrapper -->
+</div>
+<!-- END wrapper -->
 
-    <!-- Right Sidebar -->
-    @include('layouts.right-sidebar')
-    <!-- END Right Sidebar -->
+<!-- Right Sidebar -->
+@include('layouts.right-sidebar')
+<!-- END Right Sidebar -->
 
-    @include('layouts.vendor-scripts')
+@include('layouts.vendor-scripts')
+<!-- dashboard init -->
+<script src="{{ URL::asset('/assets/js/pages/dashboard.init.js') }}"></script>
+<script src="{{ URL::asset('/assets/js/app.min.js') }}"></script>
 </body>
 
 </html>

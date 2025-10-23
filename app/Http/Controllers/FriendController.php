@@ -125,4 +125,9 @@ class FriendController extends Controller
 
         $pusher->trigger($channel, $event, $data);
     }
+
+    public function chatting($id)
+    {
+        return view('friend.chatting');
+    }
 }

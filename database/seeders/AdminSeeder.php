@@ -24,6 +24,15 @@ class AdminSeeder extends Seeder
         //     'gender' => '1',
         //     'coins' => '999',
         // ]);
-        User::factory(10)->create();
+        // User::factory(10)->create();
+        User::create([
+            'name' => 'admin',
+            'email' => 'admin@admin.com',
+            'password' => Hash::make('admin'),
+            'phone' => '09007416765',
+            'is_admin' => '1',
+            'gender' => '1',
+            'coins' => '999',
+        ]);
     }
 }

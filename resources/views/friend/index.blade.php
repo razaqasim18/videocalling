@@ -73,10 +73,16 @@
                             @endif
                         </a>
 
-                        <a href="{{ route('user', ['id' => $friend->id]) }}" class="btn btn-outline-light text-truncate">
+                        <a href="{{ route('friends.chat', ['id' => $friend->id]) }}"
+                            class="btn btn-outline-light text-truncate">
                             <i class="mdi mdi-message text-primary font-size-15 align-middle pe-2"></i>
                             Chat
                         </a>
+                        {{-- <a href="{{ route('chatting', ['id' => $friend->id]) }}"
+                            class="btn btn-outline-light text-truncate">
+                            <i class="mdi mdi-message text-primary font-size-15 align-middle pe-2"></i>
+                            Chat
+                        </a> --}}
                     </div>
 
                 </div>
@@ -88,10 +94,4 @@
     <!-- end row-->
 @endsection
 @section('script')
-    <!-- apexcharts -->
-    <script src="{{ URL::asset('/assets/libs/apexcharts/apexcharts.min.js') }}"></script>
-    <script src="{{ URL::asset('/assets/libs/admin-resources/admin-resources.min.js') }}"></script>
-    <!-- dashboard init -->
-    <script src="{{ URL::asset('/assets/js/pages/dashboard.init.js') }}"></script>
-    <script src="{{ URL::asset('/assets/js/app.min.js') }}"></script>
 @endsection

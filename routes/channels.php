@@ -20,3 +20,9 @@ Broadcast::channel('enduser.{id}', function ($user, $id) {
     Log::info("Auth attempt for user channel: user={$user->id}, param={$id}");
     return $user instanceof \App\Models\User && $user->id == $id;
 });
+
+Broadcast::channel('chat.{id}', function ($user, $id) {
+    Log::info("Chat for user channel: user={$user->id}, param={$id}");
+
+    return (int) $user->id === (int) $id;
+});

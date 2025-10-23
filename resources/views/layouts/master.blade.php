@@ -47,9 +47,14 @@
 <!-- /Right-bar -->
 
 <!-- JAVASCRIPT -->
-@vite(['resources/js/app.js']) {{-- ✅ Loads Echo, Axios, etc. --}}
+@vite(['resources/js/app.js'])
+{{-- ✅ Loads Echo, Axios, etc. --}}
 
 @include('layouts.vendor-scripts')
+<!-- dashboard init -->
+<script src="{{ URL::asset('/assets/js/pages/dashboard.init.js') }}"></script>
+<script src="{{ URL::asset('/assets/js/app.min.js') }}"></script>
+
 </body>
 
 </html>

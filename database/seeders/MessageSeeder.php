@@ -14,7 +14,6 @@ class MessageSeeder extends Seeder
      */
     public function run(): void
     {
-        Conversation::factory(5)->create();
         Message::factory(50)->create();
     }
 }

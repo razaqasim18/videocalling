@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Models\Conversation;
 use App\Models\Message;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -20,12 +21,13 @@ class MessageFactory extends Factory
 
     public function definition(): array
     {
-        $conversation = Conversation::inRandomOrder()->first();
-        $senderId = [$conversation->user_one_id, $conversation->user_two_id][rand(0, 1)];
+        $sender = User::inRandomOrder()->where('is_admin', 0)->first();
+        $recevier = User::where('is_admin', 0)->where('id', '!=', $sender->id)->inRandomOrder()->first();
+
 
         return [
-            'conversation_id' => $conversation->id,
-            'sender_id' => $senderId,
+            'sender_id' => $sender->id,
+            'receiver_id' => $recevier->id,
             'message' => $this->faker->sentence,
             'image_path' => null,
             'voice_note_path' => null,
